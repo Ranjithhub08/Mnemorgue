@@ -14,6 +14,7 @@ import { judgeClaims } from "../memory/verdicts.js";
 import { dropRepeats } from "../memory/dedupe.js";
 import { emptyTrace, traceLine, type Trace } from "./trace.js";
 import { smallTalk } from "./smalltalk.js";
+import { replyLanguageNote } from "../voice/lang.js";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -155,7 +156,7 @@ export async function runAgent(input: AgentInput, deps: AgentDeps, emit: Emit): 
   if (recall.recalled.length || recall.note) emit({ type: "memory", recalled: recall.recalled, note: recall.note || undefined });
 
   const docs = buildDocContext(deps.store.documents(userId, conversationId), last.content);
-  const system = systemPrompt(now, tz, recall, docs.text);
+  const system = systemPrompt(now, tz, recall, docs.text) + replyLanguageNote(last.content);
   const modelMessages: ModelMessage[] = messages.map((m) => ({ role: m.role, content: clip(m.content, MESSAGE_LIMIT) }));
 
   let attempt: Attempt | undefined;
@@ -191,6 +192,7 @@ export async function runAgent(input: AgentInput, deps: AgentDeps, emit: Emit): 
   emit({ type: "sources", sources });
   const answerMs = Math.round(performance.now() - started);
   emit({ type: "done", ms: answerMs, model: used.id, searches: attempt.searches.length });
+  console.log(`[timing] answer ${answerMs}ms, model ${used.id}, ${attempt.searches.length} searches`);
 
   trace.model = used.id;
   trace.phases.modelMs = Math.max(0, attempt.ms - Math.round(attempt.searchMs));

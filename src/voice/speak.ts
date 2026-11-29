@@ -1,24 +1,29 @@
 import { VoiceError } from "./transcribe.js";
+import { speechLang } from "./lang.js";
 
 const ENDPOINT = "https://api.groq.com/openai/v1/audio/speech";
 export const MAX_SPEAK_CHARS = 200;
 export const VOICES = ["autumn", "diana", "hannah", "austin", "daniel", "troy"];
 
-export type Speak = (text: string) => Promise<Uint8Array>;
+export type Persona = "memo";
+export type Speak = (text: string, persona?: Persona) => Promise<Uint8Array>;
 
-export function createSpeaker(opts: { key: string; model: string; voice: string; fetchImpl?: typeof fetch }): Speak {
+export function createSpeaker(opts: { key: string; model: string; voice: string; memoVoice?: string; fetchImpl?: typeof fetch }): Speak {
   const send = opts.fetchImpl ?? fetch;
   const voice = VOICES.includes(opts.voice.toLowerCase()) ? opts.voice.toLowerCase() : "hannah";
-  return async (text) => {
+  const kid = VOICES.includes((opts.memoVoice ?? "").toLowerCase()) ? (opts.memoVoice as string).toLowerCase() : "autumn";
+  return async (text, persona) => {
     if (!opts.key) throw new VoiceError("Voice output needs GROQ_API_KEY.", 503);
-    const input = text.replace(/\s+/g, " ").trim().slice(0, MAX_SPEAK_CHARS);
+    const clean = text.replace(/\s+/g, " ").trim().slice(0, MAX_SPEAK_CHARS);
+    const input = clean;
     if (!input) throw new VoiceError("Nothing to say.", 400);
+    if (speechLang(input) !== "en-IN") throw new VoiceError("This voice speaks English only.", 422);
     let res: Response;
     try {
       res = await send(ENDPOINT, {
         method: "POST",
         headers: { authorization: `Bearer ${opts.key}`, "content-type": "application/json" },
-        body: JSON.stringify({ model: opts.model, voice, input, response_format: "wav" }),
+        body: JSON.stringify({ model: opts.model, voice: persona === "memo" ? kid : voice, input, response_format: "wav" }),
         signal: AbortSignal.timeout(20000),
       });
     } catch {

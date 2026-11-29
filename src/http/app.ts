@@ -80,8 +80,11 @@ export function createApp(rt: Runtime) {
     if (!/^(audio|video)\//i.test(mime)) return c.json({ error: "Send the recording as audio." }, 415);
     const audio = new Uint8Array(await c.req.arrayBuffer());
     if (audio.byteLength < 800) return c.json({ text: "" });
+    const began = performance.now();
     try {
-      return c.json({ text: await rt.transcribe(audio, mime) });
+      const text = await rt.transcribe(audio, mime);
+      console.log(`[timing] transcribe ${Math.round(performance.now() - began)}ms, ${audio.byteLength} bytes, heard "${text.slice(0, 50)}"`);
+      return c.json({ text });
     } catch (e) {
       if (e instanceof VoiceError) return c.json({ error: e.message }, e.status as 429 | 502 | 503);
       return c.json({ error: "Voice input failed." }, 502);
@@ -89,15 +92,18 @@ export function createApp(rt: Runtime) {
   });
 
   app.post("/api/speak", bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ error: "Text too long" }, 413) }), async (c) => {
-    const body = (await c.req.json().catch(() => null)) as { text?: unknown } | null;
+    const body = (await c.req.json().catch(() => null)) as { text?: unknown; persona?: unknown } | null;
     const text = typeof body?.text === "string" ? body.text.trim() : "";
     if (!text || text.length > MAX_SPEAK_CHARS * 2) return c.json({ error: "Send a short piece of text to speak." }, 400);
     if (!rt.speak) return c.json({ error: "Voice output is not configured." }, 503);
     try {
-      const audio = await rt.speak(text);
+      const began = performance.now();
+      const audio = await rt.speak(text, body?.persona === "memo" ? "memo" : undefined);
+      console.log(`[timing] speak ${Math.round(performance.now() - began)}ms`);
       return new Response(audio as BodyInit, { headers: { "content-type": "audio/wav", "cache-control": "no-store" } });
     } catch (e) {
-      if (e instanceof VoiceError) return c.json({ error: e.message }, e.status as 400 | 429 | 502 | 503);
+      console.warn(`[speak] failed: ${e instanceof Error ? e.message : e}`);
+      if (e instanceof VoiceError) return c.json({ error: e.message }, e.status as 400 | 422 | 429 | 502 | 503);
       return c.json({ error: "Voice output failed." }, 502);
     }
   });

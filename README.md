@@ -22,7 +22,7 @@ Open http://localhost:3000. Edit `.env` first and restart if you change keys.
 | `TAVILY_API_KEY` | yes (or `EXA_API_KEY`) | tavily.com, free tier |
 | `EXA_API_KEY` | optional | exa.ai, used as a fallback search provider |
 
-`MODEL`, `FALLBACK_MODEL`, `EXTRACTOR_MODEL`, `SPEECH_MODEL`, `TTS_MODEL`, `TTS_VOICE` (autumn, diana, hannah, austin, daniel or troy), `PORT` and `DATA_DIR` are optional and have defaults in `.env.example`.
+`MODEL`, `FALLBACK_MODEL`, `EXTRACTOR_MODEL`, `SPEECH_MODEL`, `TTS_MODEL`, `SARVAM_API_KEY` (optional: gives the main chat and voice mode a Sarvam voice and Indian-language speech recognition with automatic language detection, while Memo keeps its own Groq voice, `SARVAM_VOICE` picks the speaker, default `priya`, `SARVAM_MEMO_VOICE` and `SARVAM_MEMO_PITCH` (Memo's own Sarvam voice, default `nupur_en_kids` on Sarvam's `bulbul:v4-flash`, `off` uses the Groq voice; Groq is the backup), and `SARVAM_PITCH` (-0.5 to 0.5, default 0) shifts the voice up or down; without it Memo uses Groq), `TTS_VOICE` and `MEMO_VOICE` (autumn, diana, hannah, austin, daniel or troy), `PORT` and `DATA_DIR` are optional and have defaults in `.env.example`.
 
 ## Try it
 

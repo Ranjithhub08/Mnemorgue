@@ -1,4 +1,4 @@
-import { spokenSummary } from "./voice.js";
+import { createLiveSpeaker, spokenSummary } from "./voice.js";
 
 const LABELS = { listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" };
 const MAX_MISSES = 2;
@@ -120,7 +120,39 @@ export function createVoiceMode({ root, orb, status, caption, log, closeButton, 
     });
   };
 
+  const live = () => {
+    const mine = ++token;
+    let began = false;
+    const begin = () => {
+      if (began) return;
+      began = true;
+      caption.textContent = "";
+      setMode("speaking");
+    };
+    const speaker = createLiveSpeaker({
+      onBeat: beat,
+      onEnd: () => {
+        if (mine === token && active && mode === "speaking") listen();
+      },
+    });
+    return {
+      push(markdown) {
+        if (!active || mine !== token) return;
+        begin();
+        speaker.push(markdown);
+      },
+      finish(markdown) {
+        if (!active || mine !== token) return;
+        misses = 0;
+        begin();
+        addTurn("bot", plain(markdown));
+        speaker.finish(markdown);
+      },
+    };
+  };
+
   const failed = (message) => {
+    stopSpeaking();
     toast(message);
     if (++misses >= MAX_MISSES) return close();
     setTimeout(listen, 400);
@@ -154,6 +186,7 @@ export function createVoiceMode({ root, orb, status, caption, log, closeButton, 
     close,
     heard,
     answered,
+    live,
     failed,
     missed,
     level,

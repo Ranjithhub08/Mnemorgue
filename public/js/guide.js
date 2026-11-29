@@ -70,11 +70,23 @@ const ROBOT = `
 
 const SEND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 const GREETING = "How can I help you?";
+const SPOKEN_MAX = 180;
+const LISTEN_GAP_MS = 600;
+
+const brief = (text) => {
+  const parts = text.match(/[^.!?।]+[.!?।]+|[^.!?।]+$/g) ?? [text];
+  let out = "";
+  for (const p of parts) {
+    if (out && (out + p).length > SPOKEN_MAX) break;
+    out += p;
+  }
+  return (out || text).trim().slice(0, SPOKEN_MAX);
+};
 const VOICE = "guide-voice";
 const PEEK_MS = 1500;
 const WALK_MS = 1950;
 const DISMISS_PX = 60;
-const MAX_MISSES = 2;
+const MAX_MISSES = 3;
 
 const ARMS = {
   rest: ["-12;-12;-12", "1s"],
@@ -313,13 +325,14 @@ export function createGuide(host, settingsButton, { talk, voiceReady, blocked } 
     }
     pose("talk");
     type(reply);
-    speak(reply, {
+    speak(brief(reply), {
+      kid: true,
       onBeat: setLevel,
       onEnd: () => {
         if (!session) return;
         setLevel(0);
         if (/\b(bye|goodbye|see you|take care)\b/i.test(lastUser)) return endSession();
-        listen();
+        later(listen, LISTEN_GAP_MS);
       },
     });
   };
@@ -335,7 +348,15 @@ export function createGuide(host, settingsButton, { talk, voiceReady, blocked } 
         }
       },
       onLevel: (v) => session && phase === "hear" && setLevel(v),
-      onText: (t) => session && converse(t),
+      silenceMs: 1800,
+      minVoiceMs: 500,
+      idleMs: 9000,
+      onIdle: () => session && endSession("I didn't hear anything, so I stopped listening. Tap me when you want to chat."),
+      onText: (t) => {
+        if (!session) return;
+        misses = 0;
+        converse(t);
+      },
       onError: (message) => {
         if (!session) return;
         if (/^Microphone/.test(message)) return endSession(message);
@@ -375,7 +396,7 @@ export function createGuide(host, settingsButton, { talk, voiceReady, blocked } 
     root.classList.add("chat");
     openCloud(GREETING);
     pose("talk");
-    speak(GREETING, { onBeat: setLevel, onEnd: () => session && listen() });
+    speak(GREETING, { kid: true, onBeat: setLevel, onEnd: () => session && later(listen, LISTEN_GAP_MS) });
   };
 
   const sessionTap = () => {

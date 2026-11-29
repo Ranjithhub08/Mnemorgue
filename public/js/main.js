@@ -3,7 +3,7 @@ import { icons } from "./icons.js";
 import { api, getUserId, streamChat, timezone } from "./api.js";
 import { createAssistant, userMessage } from "./messages.js";
 import { openLedger, openTrace } from "./panels.js";
-import { createLevelBar, createRecorder, micSupported, readSetting, speak, speechSupported, spokenSummary, stopSpeaking, writeSetting } from "./voice.js";
+import { createLevelBar, createLiveSpeaker, createRecorder, micSupported, readSetting, speak, speechSupported, stopSpeaking, writeSetting } from "./voice.js";
 import { createVoiceMode } from "./voicemode.js";
 import { createGuide } from "./guide.js";
 import { createAttach } from "./attach.js";
@@ -349,6 +349,7 @@ async function send(text, spoken = false) {
   state.abort = abort;
   let answer = "";
   let finished = false;
+  const live = voiceMode?.active ? voiceMode.live() : spoken || state.speakOn ? createLiveSpeaker() : null;
 
   const retry = () => {
     ctl.el.previousElementSibling?.remove();
@@ -366,16 +367,17 @@ async function send(text, spoken = false) {
           case "search": ctl.search(ev); break;
           case "results": ctl.results(ev); break;
           case "search_failed": ctl.searchFailed(); break;
-          case "delta": answer += ev.text; ctl.delta(ev.text); break;
+          case "delta": answer += ev.text; ctl.delta(ev.text); live?.push(answer); break;
           case "sources": ctl.sources(ev.sources); break;
           case "done":
             finished = true;
             ctl.done(ev);
-            if (voiceMode?.active) voiceMode.answered(ctl.text());
-            else if (speakNext || state.speakOn) {
-              speak(spokenSummary(ctl.text()));
-              stick = false;
-              ctl.el.scrollIntoView({ block: "start", behavior: "smooth" });
+            if (live) {
+              live.finish(ctl.text());
+              if (!voiceMode?.active) {
+                stick = false;
+                ctl.el.scrollIntoView({ block: "start", behavior: "smooth" });
+              }
             }
             speakNext = false;
             state.messages = [...history, { role: "assistant", content: answer }];
@@ -397,7 +399,10 @@ async function send(text, spoken = false) {
     );
     if (!finished) ctl.error("The connection closed before the answer finished.", retry);
   } catch (e) {
-    if (e.name === "AbortError") ctl.stopped();
+    if (e.name === "AbortError") {
+      ctl.stopped();
+      stopSpeaking();
+    }
     else {
       ctl.error(e.message || "Could not reach the server.", retry);
       if (voiceMode?.active) voiceMode.failed(e.message || "Could not reach the server.");

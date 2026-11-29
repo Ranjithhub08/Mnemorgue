@@ -12,6 +12,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     groqKey: env.GROQ_API_KEY ?? "",
     tavilyKey: env.TAVILY_API_KEY ?? "",
     exaKey: env.EXA_API_KEY ?? "",
+    sarvamKey: env.SARVAM_API_KEY ?? "",
+    sarvamVoice: env.SARVAM_VOICE || "priya",
+    sarvamMemoVoice: env.SARVAM_MEMO_VOICE || "nupur_en_kids",
+    sarvamMemoPitch: Math.min(0.5, Math.max(-0.5, Number.isFinite(Number(env.SARVAM_MEMO_PITCH)) && env.SARVAM_MEMO_PITCH ? Number(env.SARVAM_MEMO_PITCH) : 0)),
+    sarvamPitch: Math.min(0.5, Math.max(-0.5, Number.isFinite(Number(env.SARVAM_PITCH)) && env.SARVAM_PITCH ? Number(env.SARVAM_PITCH) : 0)),
     models: {
       primary: env.MODEL || "openai/gpt-oss-120b",
       fallback: env.FALLBACK_MODEL || "openai/gpt-oss-20b",
@@ -20,6 +25,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       voice: env.TTS_MODEL || "canopylabs/orpheus-v1-english",
     },
     voiceName: env.TTS_VOICE || "hannah",
+    memoVoiceName: env.MEMO_VOICE || "autumn",
     allowTimeTravel: env.ALLOW_TIME_TRAVEL === "1",
   };
 }
