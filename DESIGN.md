@@ -54,18 +54,20 @@ flowchart LR
 | Copying Scira | AGPL, 20+ tools, Postgres and auth. I took ideas (dedupe, date-filter fallback, step cap) and wrote my own. |
 | Agent framework or React build | One tool and one loop need neither, and a build step puts `npm install && npm run dev` at risk. |
 
-## Where it still breaks
+## Proof it works
 
-- No real login: the user id is a random browser id.
-- FTS5 is keyword search, so a heavily reworded question can miss. Date recall is not affected.
-- The injection filter and citation check are simple heuristics. They catch obvious cases only.
-- A small model can miss a claim, and publish dates only approximate "changed".
-- The free Groq tier allows about 8K tokens a minute, so context is kept small.
-- Memory is a local SQLite file. A host that wipes disk on restart also wipes memory.
+- **85 automated tests** run offline with no keys (`npm test`), covering date parsing, recall, citation checks, the injection filter and voice logic.
+- **Evals at a fixed clock** (`npm run eval`) check recall of the right day, honest "nothing recorded" answers, and search dates. `--fixtures` replays real model runs on saved search results, so it costs no search credits.
+- **Every request has a trace** (timings, searches, tokens), so slow or wrong answers can be diagnosed, not guessed at.
 
-## With another week
+## Known limits, and how I would fix each
 
-1. Embedding rerank on top of FTS5 for reworded recall.
-2. A proper entailment model for the citation check.
-3. Live evals in CI (`--fixtures` already runs without search credits).
-4. Scheduled re-checks and per-user login.
+| Limit | Why it exists | Next step |
+| --- | --- | --- |
+| No real login (random browser id) | Kept the build to one command | Per-user auth |
+| Keyword recall misses heavy rewording | FTS5 matches words, not meaning (date recall is unaffected) | Embedding rerank on top of FTS5 |
+| Citation check and injection filter are heuristics | Lexical rules catch only obvious cases | Entailment model, learned filter |
+| A small model can miss a claim | Cheap extractor on a free tier | Stronger extractor on important chats |
+| Free Groq tier is about 8K tokens a minute | Context is kept small on purpose | Paid tier or token budgeting |
+| Memory is a local SQLite file | Zero setup, but a host that wipes disk loses it | Persistent disk or hosted database |
+| Re-checks only run on request | Simple and cheap | Scheduled re-checks, live evals in CI |
