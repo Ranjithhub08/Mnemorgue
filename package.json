@@ -1,0 +1,34 @@
+{
+  "name": "mnemorgue",
+  "version": "1.0.0",
+  "description": "A chat agent with exactly one tool, web search, that remembers every conversation and re-checks what it told you.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/server.ts",
+    "start": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "seed": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/seed.ts",
+    "eval": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=.env evals/run.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "^4.0.86",
+    "@hono/node-server": "^2.1.11",
+    "ai": "^7.0.179",
+    "chrono-node": "^2.10.3",
+    "dompurify": "^3.4.18",
+    "hono": "^4.13.19",
+    "marked": "^18.2.1",
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

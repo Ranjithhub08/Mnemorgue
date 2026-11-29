@@ -1,0 +1,32 @@
+const svg = (body, size = 18) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const icons = {
+  mark: `<svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff3da"/><stop offset="1" stop-color="#3aa6c9"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0d1519"/><path d="M14 46V22.5c0-1.4 1.8-2 2.6-.9L32 41l15.4-19.4c.8-1.1 2.6-.5 2.6.9V46" fill="none" stroke="url(#mg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="14" r="3.5" fill="url(#mg)"/></svg>`,
+  markLarge: `<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ml" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff3da"/><stop offset="1" stop-color="#3aa6c9"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0d1519" stroke="rgba(143,243,218,.25)"/><path d="M14 46V22.5c0-1.4 1.8-2 2.6-.9L32 41l15.4-19.4c.8-1.1 2.6-.5 2.6.9V46" fill="none" stroke="url(#ml)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="14" r="3.5" fill="url(#ml)"/></svg>`,
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h10"/>', 20),
+  send: svg('<path d="M12 19V5M5 12l7-7 7 7"/>', 20),
+  stop: svg('<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/>', 20),
+  down: svg('<path d="M12 5v14M5 12l7 7 7-7"/>', 18),
+  search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', 15),
+  brain: svg('<path d="M9 4.5a3 3 0 0 0-3 3v.3A3.2 3.2 0 0 0 4 10.7c0 1 .5 1.9 1.2 2.4A3.2 3.2 0 0 0 6 17a3 3 0 0 0 3 2.5h.5V4.5zM15 4.5a3 3 0 0 1 3 3v.3a3.2 3.2 0 0 1 2 2.9c0 1-.5 1.9-1.2 2.4A3.2 3.2 0 0 1 18 17a3 3 0 0 1-3 2.5h-.5V4.5z"/>', 15),
+  check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 14),
+  warn: svg('<path d="M12 4 3 19h18L12 4zM12 10v4M12 16.8v.2"/>', 15),
+  copy: svg('<rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15"/>', 14),
+  trash: svg('<path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V5h6v2"/>', 14),
+  chevron: svg('<path d="m9 6 6 6-6 6"/>', 14),
+  clock: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.5"/>', 15),
+  external: svg('<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>', 12),
+  mic: svg('<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 18),
+  speaker: svg('<path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>', 18),
+  ledger: svg('<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18v15H6.5A1.5 1.5 0 0 0 5 20.5v-15zM5 20.5A1.5 1.5 0 0 0 6.5 22H18M9 8h5M9 12h5"/>', 15),
+  pulse: svg('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', 14),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 16),
+  download: svg('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', 14),
+  upload: svg('<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>', 14),
+  clip: svg('<path d="m20 11.5-8.2 8.2a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>', 19),
+  file: svg('<path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1zM14 3.5V8h4.5M9 13h6M9 16.5h6"/>', 16),
+  folder: svg('<path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5V17.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-10z"/>', 16),
+  retry: svg('<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/>', 14),
+};

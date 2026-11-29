@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Mnemorgue is a chat agent with one tool, web search, that remembers every conversation and re-checks what it told you." />
+  <title>Mnemorgue</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Memory">
+      <div class="brand">
+        <span class="brand-mark" id="brandMark"></span>
+        <div class="brand-text">
+          <strong>Mnemorgue</strong>
+          <span>remembers. re-checks.</span>
+        </div>
+      </div>
+
+      <button class="new-chat" id="newChat" type="button">
+        <span class="new-chat-icon" id="newChatIcon"></span>
+        <span>New chat</span>
+        <kbd id="newChatKey">Ctrl K</kbd>
+      </button>
+
+      <div class="side-title">
+        <span>Memory</span>
+        <span class="count" id="memCount"></span>
+      </div>
+      <nav class="history" id="history" aria-label="Past conversations"></nav>
+      <p class="history-empty" id="historyEmpty" hidden>Nothing remembered yet. Every exchange is stored here, and the agent can recall it by date or topic.</p>
+
+      <div class="side-foot">
+        <button class="ghost" id="openLedger" type="button">Claims ledger</button>
+        <p class="env" id="envInfo"></p>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open memory sidebar"></button>
+        <h1 class="topbar-title" id="topTitle">New chat</h1>
+        <span class="pill" id="statusPill"><i class="dot"></i><span id="statusText">Connecting</span></span>
+      </header>
+
+      <section class="stream" id="stream" aria-live="polite">
+        <div class="column" id="messages"></div>
+      </section>
+      <button class="to-latest" id="toLatest" type="button" aria-label="Scroll to latest" hidden></button>
+
+      <footer class="composer-wrap">
+        <div class="chips" id="chips" hidden></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="menu" id="attachMenu" role="menu" hidden>
+            <button class="menu-item" type="button" role="menuitem" data-pick="files"><span class="menu-icon"></span><span>Upload files<small>PDF, text, code</small></span></button>
+            <button class="menu-item" type="button" role="menuitem" data-pick="folder"><span class="menu-icon"></span><span>Upload a folder<small>reads every supported file inside</small></span></button>
+          </div>
+          <input type="file" id="pickFiles" accept=".pdf,.txt,.md,.markdown,.rst,.csv,.tsv,.json,.jsonl,.yaml,.yml,.toml,.ini,.cfg,.conf,.xml,.html,.htm,.css,.scss,.log,.sql,.sh,.js,.mjs,.cjs,.jsx,.ts,.tsx,.py,.rb,.go,.rs,.java,.kt,.swift,.c,.h,.cc,.cpp,.hpp,.cs,.php,.lua,.r,.tex,.srt,.vtt" multiple hidden />
+          <input type="file" id="pickFolder" webkitdirectory multiple hidden />
+          <button class="tool" id="attach" type="button" aria-label="Attach files or a folder"></button>
+          <button class="tool cancel" id="cancelRec" type="button" aria-label="Cancel recording" title="Cancel recording" hidden></button>
+          <textarea id="input" rows="1" maxlength="8000" placeholder="Ask anything…" aria-label="Message"></textarea>
+          <div class="level" id="level" aria-hidden="true" hidden></div>
+          <button class="tool" id="speakToggle" type="button" aria-label="Read answers aloud" aria-pressed="false" hidden></button>
+          <button class="tool" id="mic" type="button" aria-label="Speak your question" hidden></button>
+          <button class="send" id="send" type="submit" aria-label="Send" disabled></button>
+        </form>
+        <p class="hint">Enter to send, Shift+Enter for a new line. Attach PDFs, files or a whole folder with the paperclip.</p>
+      </footer>
+    </main>
+  </div>
+  <div class="vm" id="voiceMode" role="dialog" aria-modal="true" aria-label="Voice mode" data-mode="idle" hidden>
+    <button class="vm-close" id="vmClose" type="button" aria-label="End voice mode"></button>
+    <button class="vm-orb" id="vmOrb" type="button" aria-label="Tap to finish speaking or to interrupt"><span class="vm-core"></span></button>
+    <p class="vm-status" id="vmStatus" aria-live="polite"></p>
+    <p class="vm-caption" id="vmCaption"></p>
+    <div class="vm-log" id="vmLog" aria-live="polite"></div>
+    <p class="vm-hint">Tap the circle to finish or interrupt. Press Esc to leave.</p>
+  </div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
