@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context, type Next } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -13,6 +13,7 @@ import type { Runtime } from "../runtime.js";
 import { importMemory } from "../memory/portable.js";
 import { VoiceError } from "../voice/transcribe.js";
 import { MAX_SPEAK_CHARS } from "../voice/speak.js";
+import { createLimiter, clientKey } from "./limit.js";
 import { MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, extractFile, wanted } from "../memory/documents.js";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -41,6 +42,19 @@ function parseMessages(raw: unknown): ChatMessage[] | null {
 export function createApp(rt: Runtime) {
   const app = new Hono();
   const userOf = (raw: string | undefined) => (raw && ID.test(raw) ? raw : null);
+  const limiter = createLimiter({ perMinute: rt.cfg.rateLimitPerMin, perDay: rt.cfg.rateLimitPerDay });
+  if (rt.cfg.rateLimitPerMin > 0 || rt.cfg.rateLimitPerDay > 0) {
+    app.use("/api/chat", guard);
+    app.use("/api/speak", guard);
+    app.use("/api/transcribe", guard);
+    app.use("/api/memo", guard);
+  }
+  async function guard(c: Context, next: Next) {
+    const result = limiter(clientKey(c.req.header("x-forwarded-for"), c.req.header("x-real-ip")));
+    if (result.ok) return next();
+    c.header("retry-after", String(result.retryAfter));
+    return c.json({ error: `Too many requests. This public demo is rate limited, please try again in ${result.retryAfter} seconds.` }, 429);
+  }
 
   app.get("/vendor/:file", async (c) => {
     const rel = VENDOR[c.req.param("file")];

@@ -9,6 +9,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
     port: positive(env.PORT, 3000),
     dataDir: env.DATA_DIR || "data",
+    rateLimitPerMin: Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MIN) || 0)),
+    rateLimitPerDay: Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_DAY) || 0)),
     groqKey: env.GROQ_API_KEY ?? "",
     tavilyKey: env.TAVILY_API_KEY ?? "",
     exaKey: env.EXA_API_KEY ?? "",

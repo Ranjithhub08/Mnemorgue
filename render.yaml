@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: mnemorgue
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: GROQ_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: EXA_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: RATE_LIMIT_PER_MIN
+        value: 12
+      - key: RATE_LIMIT_PER_DAY
+        value: 150

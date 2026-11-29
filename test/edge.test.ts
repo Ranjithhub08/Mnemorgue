@@ -177,3 +177,18 @@ test("earlier chats from today are recalled when the user asks about today, but 
   const mine = buildRecall(store, { userId: "u", conversationId: "morning", message: "What did we talk about today?", now, tz: TZ });
   assert.equal(mine.recalled.length, 0);
 });
+
+test("the public-demo rate limiter blocks bursts per visitor and frees them after the window", async () => {
+  const { createLimiter, clientKey } = await import("../src/http/limit.js");
+  const limit = createLimiter({ perMinute: 2, perDay: 3 });
+  assert.equal(limit("a", 0).ok, true);
+  assert.equal(limit("a", 1000).ok, true);
+  const blocked = limit("a", 2000);
+  assert.equal(blocked.ok, false);
+  assert.equal(limit("b", 2000).ok, true);
+  assert.equal(limit("a", 61_000).ok, true);
+  const daily = limit("a", 62_000);
+  assert.equal(daily.ok, false);
+  assert.equal(clientKey("1.2.3.4, 10.0.0.1", undefined), "1.2.3.4");
+  assert.equal(clientKey(undefined, undefined), "local");
+});

@@ -14,7 +14,7 @@
 ![Groq](https://img.shields.io/badge/Groq-gpt--oss-F55036)
 ![Tavily](https://img.shields.io/badge/Search-Tavily-4F46E5)
 ![Sarvam](https://img.shields.io/badge/Voice-Sarvam%20AI-0EA5E9)
-![Render](https://img.shields.io/badge/Deploy-Render%20(soon)-46E3B7?logo=render&logoColor=black)
+![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=black)
 
 [Quick start](#-quick-start) · [Architecture](#-architecture) · [Workflow](#-how-one-question-flows) · [Tech stack](#-tech-stack) · [API keys](#-api-keys) · [Design notes](DESIGN.md)
 
@@ -138,7 +138,7 @@ flowchart TD
 | **Voice in** | Sarvam `saaras:v4` (auto language), Groq Whisper `whisper-large-v3-turbo` | Indian languages plus English |
 | **Voice out** | Sarvam `bulbul` (main `priya`, Memo `nupur_en_kids`), Groq Orpheus, browser voice | Neural voice with two backups |
 | **Tests** | Node test runner, deterministic and fixture evals | No network or keys needed for `npm test` |
-| **Deploy** | Render (planned) | Added after the local build is final |
+| **Deploy** | Render (`render.yaml` included) | One-click Blueprint from GitHub, rate limited for public use |
 
 ## 🔑 API keys
 
@@ -225,7 +225,15 @@ Memory lives in `data/mnemorgue.db`. Delete the file to reset.
 
 ## ☁️ Deploy on Render
 
-Coming next. The app is a single Node web service, so it needs only the build command `npm install`, the start command `npm start`, and the keys above as environment variables.
+The repo includes a `render.yaml`, so Render can build it from GitHub.
+
+1. In Render, choose **New → Blueprint** and connect `Ranjithhub08/Mnemorgue`.
+2. Paste your keys when asked: `GROQ_API_KEY`, `TAVILY_API_KEY`, and optionally `EXA_API_KEY` and `SARVAM_API_KEY`.
+3. Deploy. Render runs `npm install`, then `npm start`, and checks `/api/health`.
+
+The public demo is rate limited per visitor (`RATE_LIMIT_PER_MIN` and `RATE_LIMIT_PER_DAY`, both off by default locally), so strangers cannot burn through the free API quotas.
+
+Notes for the free plan: the service sleeps when idle, so the first visit can take about a minute to wake. Its disk is wiped on restart, so memory resets. Open the live URL with `?demo=1` on the end to load three sample past chats, or attach a persistent disk to keep memory.
 
 ---
 

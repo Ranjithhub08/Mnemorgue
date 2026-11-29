@@ -450,9 +450,19 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+async function loadDemo() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("demo")) return;
+  await fetch("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: state.userId, tz: timezone() }) }).catch(() => {});
+  params.delete("demo");
+  const rest = params.toString();
+  history.replaceState(null, "", `${location.pathname}${rest ? `?${rest}` : ""}`);
+}
+
 async function init() {
   setBusy(false);
   renderHero();
+  await loadDemo();
   try {
     state.health = await api.health();
     setupVoice(state.health.voice);
