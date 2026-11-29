@@ -29,6 +29,7 @@ async function json(res) {
 const q = (userId) => `userId=${encodeURIComponent(userId)}`;
 
 export const api = {
+  memo: (messages, tz) => fetch("/api/memo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, tz }) }).then(json),
   health: () => fetch("/api/health").then(json),
   conversations: (userId) => fetch(`/api/conversations?${q(userId)}`).then(json),
   conversation: (userId, id) => fetch(`/api/conversations/${encodeURIComponent(id)}?${q(userId)}`).then(json),

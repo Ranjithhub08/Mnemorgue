@@ -77,7 +77,7 @@ export function createVoiceMode({ root, orb, status, caption, log, closeButton, 
     document.removeEventListener("keydown", onKey);
   }
 
-  const open = () => {
+  const open = (greeting) => {
     if (active) return;
     active = true;
     misses = 0;
@@ -86,7 +86,16 @@ export function createVoiceMode({ root, orb, status, caption, log, closeButton, 
     root.hidden = false;
     document.body.classList.add("voice-open");
     document.addEventListener("keydown", onKey);
-    listen();
+    if (!greeting) return listen();
+    addTurn("bot", greeting);
+    setMode("speaking");
+    const mine = ++token;
+    speak(greeting, {
+      onBeat: beat,
+      onEnd: () => {
+        if (mine === token && active && mode === "speaking") listen();
+      },
+    });
   };
 
   const heard = (text) => {

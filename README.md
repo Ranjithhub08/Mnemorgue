@@ -38,6 +38,10 @@ Each reply shows what was recalled and searched, its sources (flagged official, 
 
 The **paperclip** attaches files or a whole folder to the current chat. PDFs, text and code files are read on the server (folders skip `node_modules`, `.git`, `.env` and similar), stored with the chat, and for each question the most relevant excerpts are added to the prompt, so a large folder still fits the free-tier token budget. Ask about them in any later message of that chat. Remove a file with the x on its chip. **Claims ledger** in the sidebar lists every claim with its re-check history and offers delete, export and import (JSON).
 
+## Memo
+
+Memo is a small guide robot in the corner. On the first visit it walks in and explains the app. Tap it afterwards to chat: it has its own light chat brain (`POST /api/memo`) for small talk, jokes and questions about how the app works. For web search, memory recall or attached files it points you to the main chat. The sidebar's Memo guide button sets when Memo appears and whether it talks and listens.
+
 ## Scripts
 
 | Command | What it does |

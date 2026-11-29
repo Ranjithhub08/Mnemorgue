@@ -5,15 +5,9 @@ import { createAssistant, userMessage } from "./messages.js";
 import { openLedger, openTrace } from "./panels.js";
 import { createLevelBar, createRecorder, micSupported, readSetting, speak, speechSupported, spokenSummary, stopSpeaking, writeSetting } from "./voice.js";
 import { createVoiceMode } from "./voicemode.js";
+import { createGuide } from "./guide.js";
 import { createAttach } from "./attach.js";
 import { dayGroup, shortDate } from "./format.js";
-
-const SUGGESTIONS = [
-  { label: "Needs a search", text: "What is the latest stable Node.js version, and when was it released?" },
-  { label: "Make a call", text: "Which should I pick for a small app, Postgres or SQLite?" },
-  { label: "Recall what you asked", text: "What did I ask you earlier today?", memory: true },
-  { label: "Re-check an old answer", text: "Is your last answer still correct today?", memory: true },
-];
 
 const state = {
   userId: getUserId(),
@@ -24,6 +18,7 @@ const state = {
   total: 0,
   conversations: [],
   recording: false,
+  voiceReady: false,
   health: null,
 };
 
@@ -134,6 +129,7 @@ function setupVoice(serverReady) {
   }
   el.mic.hidden = false;
   el.mic.innerHTML = icons.mic;
+  state.voiceReady = Boolean(serverReady) && micSupported();
   if (!serverReady || !micSupported()) {
     const why = !serverReady ? "Voice input needs GROQ_API_KEY in your .env file, then restart." : "This page cannot use the microphone. Open it at http://localhost:3000 in Chrome, Edge or Safari.";
     el.mic.classList.add("off");
@@ -148,7 +144,6 @@ function setupVoice(serverReady) {
     orb: $("#vmOrb"),
     status: $("#vmStatus"),
     caption: $("#vmCaption"),
-    log: $("#vmLog"),
     log: $("#vmLog"),
     closeButton: $("#vmClose"),
     recorder: { start: () => recorder.start(), stop: () => recorder.stop(), cancel: () => recorder.cancel() },
@@ -230,24 +225,12 @@ function renderHero() {
       )
     : null;
 
-  const cards = SUGGESTIONS.filter((s) => !s.memory || state.total > 0).map((s) =>
-    h(
-      "button",
-      { class: "suggestion", type: "button", onClick: () => send(s.text) },
-      h("span", { class: "suggestion-label" }, s.memory ? h("span", { html: icons.brain }) : h("span", { html: icons.search }), s.label),
-      h("span", { class: "suggestion-text" }, s.text),
-    ),
-  );
-
   el.messages.replaceChildren(
     h(
       "div",
       { class: "hero" },
       h("div", { class: "hero-mark", html: icons.markLarge }),
-      h("h2", {}, "Ask it. It remembers. It checks."),
-      h("p", { class: "hero-sub" }, "One tool, the live web. Every exchange is stored with its date, so you can ask what it told you last Tuesday and whether that is still true."),
       setup,
-      h("div", { class: "suggestions" }, cards),
     ),
   );
   el.topTitle.textContent = "New chat";
@@ -284,6 +267,8 @@ async function refreshHistory() {
   renderHistory();
 }
 
+let guide = null;
+
 function newChat() {
   if (state.busy) state.abort?.abort();
   state.conversationId = crypto.randomUUID();
@@ -294,6 +279,7 @@ function newChat() {
   renderHistory();
   openSidebar(false);
   el.input.focus();
+  guide?.newChat();
 }
 
 async function openConversation(id) {
@@ -478,3 +464,9 @@ async function init() {
 }
 
 init();
+
+guide = createGuide(document.body, document.querySelector("#memoSettings"), {
+  talk: true,
+  voiceReady: () => state.voiceReady,
+  blocked: () => Boolean(voiceMode?.active) || state.recording || state.busy,
+});

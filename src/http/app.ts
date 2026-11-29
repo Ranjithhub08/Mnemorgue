@@ -8,6 +8,7 @@ import { missingKeys } from "../config.js";
 import { runAgent, type ChatMessage } from "../agent/agent.js";
 import { seedDemo } from "../demo.js";
 import { validTz } from "../lib/time.js";
+import { memoReply, type MemoTurn } from "../agent/memo.js";
 import type { Runtime } from "../runtime.js";
 import { importMemory } from "../memory/portable.js";
 import { VoiceError } from "../voice/transcribe.js";
@@ -58,6 +59,20 @@ export function createApp(rt: Runtime) {
       voice: Boolean(rt.cfg.groqKey),
       search: [rt.cfg.tavilyKey && "tavily", rt.cfg.exaKey && "exa"].filter(Boolean),
     });
+  });
+
+  app.post("/api/memo", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "Too much text." }, 413) }), async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { messages?: unknown; tz?: unknown } | null;
+    const raw = Array.isArray(body?.messages) ? body.messages : null;
+    if (!raw || !raw.length || raw.length > 12) return c.json({ error: "Send between 1 and 12 messages." }, 400);
+    const messages: MemoTurn[] = [];
+    for (const m of raw as { role?: unknown; content?: unknown }[]) {
+      if ((m?.role !== "user" && m?.role !== "assistant") || typeof m.content !== "string" || !m.content.trim() || m.content.length > 500) return c.json({ error: "Each message needs a role and up to 500 characters." }, 400);
+      messages.push({ role: m.role, content: m.content.trim() });
+    }
+    if (messages[messages.length - 1]!.role !== "user") return c.json({ error: "The last message must be from the user." }, 400);
+    const reply = await memoReply({ messages, models: rt.models, now: new Date(), tz: validTz(body?.tz) });
+    return c.json(reply);
   });
 
   app.post("/api/transcribe", bodyLimit({ maxSize: 4 * 1024 * 1024, onError: (c) => c.json({ error: "Recording too large" }, 413) }), async (c) => {

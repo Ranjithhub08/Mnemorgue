@@ -138,8 +138,6 @@ code, kbd { font-family: var(--mono); }
 /* hero */
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: min(9vh, 72px) 0 12px; animation: rise 0.6s var(--ease) both; }
 .hero-mark { filter: drop-shadow(0 0 28px rgba(127, 233, 207, 0.3)); margin-bottom: 18px; }
-.hero h2 { margin: 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 650; background: linear-gradient(180deg, #fff, #a9b6c2); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero-sub { max-width: 560px; margin: 14px 0 0; color: var(--text-2); font-size: 15.5px; }
 .setup { margin-top: 22px; max-width: 560px; text-align: left; padding: 14px 16px; border-radius: var(--radius); border: 1px solid rgba(245, 184, 114, 0.35); background: var(--amber-soft); color: var(--text-2); font-size: 14px; }
 .setup strong { color: var(--amber); }
 .setup p { margin: 4px 0 0; }
@@ -282,7 +280,6 @@ code, kbd { font-family: var(--mono); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(127, 233, 207, 0.55); } 70% { box-shadow: 0 0 0 9px rgba(127, 233, 207, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 233, 207, 0); } }
-@keyframes blink { 50% { opacity: 0.25; } }
 @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 
 @media (max-width: 860px) {
@@ -444,3 +441,114 @@ body.voice-open { overflow: hidden; }
 .vm-turn b { display: block; margin-bottom: 3px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .vm-turn p { margin: 0; font-size: 16.5px; line-height: 1.6; color: var(--text); white-space: pre-wrap; }
 .vm-turn.you p { color: var(--accent); }
+
+.guide { position: fixed; right: 28px; bottom: 112px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 32px; pointer-events: none; }
+.guide[hidden] { display: none; }
+.guide > * { pointer-events: auto; }
+.guide-shade { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 55% 55% at 100% 100%, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0) 70%); transition: opacity 0.7s ease; }
+.guide-shade.on { opacity: 1; }
+.guide-stage { position: relative; }
+.guide-bot { --dx: 0px; --dy: 0px; --rot: 0deg; width: 64px; height: 76px; cursor: pointer; touch-action: none; user-select: none; filter: drop-shadow(0 0 12px rgba(127, 233, 207, 0.45)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); transition: transform 0.22s ease, opacity 0.22s ease, width 0.2s ease, height 0.2s ease; }
+.guide-bot:hover { --dy: -3px; }
+.guide-bot.dragging { transition: none; cursor: grabbing; }
+.guide.open .guide-bot { width: 110px; height: 128px; }
+.guide.peek .guide-bot { --dx: 49px; --dy: 167px; --rot: -18deg; transition: none; }
+.guide.walk .guide-bot { --dx: 0px; --dy: 0px; --rot: 0deg; transition: transform 1.9s cubic-bezier(0.4, 0, 0.5, 1); }
+.guide.leaving .guide-bot { --dy: 180px; opacity: 0; }
+.guide-art { display: block; width: 100%; height: 100%; pointer-events: none; transform-origin: 50% 100%; }
+.guide.peek .bot-float { animation: none; }
+.guide.walk .guide-art { animation: waddle 0.62s ease-in-out infinite; }
+.guide.hear .guide-art { transform: rotate(-6deg); transition: transform 0.3s ease; }
+.guide.think .guide-art { transform: rotate(6deg); transition: transform 0.3s ease; }
+.guide.talk .guide-art { animation: chatter 0.5s ease-in-out infinite; }
+.guide-art { transition: transform 0.3s ease; }
+.bot-float { animation: botfloat 3.2s ease-in-out infinite; }
+.guide.walk .bot-float { animation: botwalk 0.31s ease-in-out infinite; }
+.bot-sprout { transform-origin: 62px 20px; animation: sway 2.6s ease-in-out infinite; }
+.bot-eyes { transform-origin: 60px 56px; animation: blink 4.5s infinite; }
+.guide.peek .bot-eyes { animation: blinkfast 0.45s ease-in-out 2 0.9s; }
+.guide.peek .bot-look { animation: look 1s ease-in-out 0.1s 1; }
+.guide.walk .bot-leg-l { animation: step 0.31s ease-in-out infinite alternate; }
+.guide.walk .bot-leg-r { animation: step 0.31s ease-in-out infinite alternate-reverse; }
+.guide-x { position: absolute; top: -4px; left: -8px; z-index: 2; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); background: var(--panel-3); color: var(--muted); font-size: 15px; line-height: 1; opacity: 0; transition: opacity 0.15s ease; }
+.guide-stage:hover .guide-x, .guide-x:focus-visible { opacity: 1; }
+.guide-x:hover { color: var(--text); }
+.guide.peek .guide-x, .guide.walk .guide-x { display: none; }
+.guide-bubble { position: relative; width: min(320px, calc(100vw - 44px)); padding: 15px 18px 13px; border-radius: 28px; border: 1px solid var(--accent-line); background: var(--panel-3); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 5px rgba(127, 233, 207, 0.05); animation: pop 0.28s ease both; transform-origin: 85% 100%; }
+.guide-bubble[hidden] { display: none; }
+.guide-bubble::before, .guide-bubble::after { content: ""; position: absolute; border-radius: 50%; background: var(--panel-3); border: 1px solid var(--accent-line); }
+.guide-bubble::before { width: 15px; height: 15px; right: 58px; bottom: -22px; }
+.guide-bubble::after { width: 8px; height: 8px; right: 50px; bottom: -36px; }
+.guide-text { margin: 0; min-height: 3.1em; font-size: 14.5px; line-height: 1.55; color: var(--text); }
+.guide-dots { display: flex; gap: 5px; margin: 10px 0 2px; }
+.guide-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+.guide-dots i.on { background: var(--accent); }
+.guide-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.guide-skip { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 6px 4px; }
+.guide-skip:hover { color: var(--text); }
+.guide-next { padding: 7px 18px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 13.5px; font-weight: 600; }
+.guide-next:hover { background: rgba(127, 233, 207, 0.2); }
+.guide-ask { display: none; gap: 8px; margin-top: 10px; }
+.guide.ask .guide-ask { display: flex; }
+.guide.ask .guide-dots, .guide.ask .guide-actions { display: none; }
+.guide-ask input { flex: 1; min-width: 0; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font-size: 14px; outline: none; }
+.guide-ask input:focus { border-color: var(--accent-line); }
+.guide-ask button { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06201a; }
+.guide-menu { position: fixed; left: 16px; bottom: 74px; z-index: 70; width: 300px; padding: 10px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--panel-3); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); animation: pop 0.18s ease both; }
+.guide-menu[hidden] { display: none; }
+.guide-menu-title { margin: 2px 6px 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
+.guide-opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 8px; border-radius: 10px; cursor: pointer; }
+.guide-opt:hover { background: rgba(255, 255, 255, 0.05); }
+.guide-opt input { margin-top: 3px; accent-color: var(--accent); }
+.guide-opt b { display: block; font-size: 13.5px; font-weight: 550; color: var(--text); }
+.guide-opt small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+.guide-sep { height: 1px; margin: 6px 4px; background: var(--line); }
+.guide-replay { display: block; width: calc(100% - 12px); margin: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 13px; }
+.guide-replay:hover { border-color: var(--accent-line); color: var(--accent); }
+body.voice-open .guide, body.voice-open .guide-shade { display: none; }
+@keyframes botfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes botwalk { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes chatter { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes waddle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes step { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+@keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
+@keyframes blinkfast { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.08); } }
+@keyframes look { 0% { transform: translateX(0); } 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } 100% { transform: translateX(0); } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) { .guide { right: 14px; bottom: 100px; } }
+@media (prefers-reduced-motion: reduce) { .bot-float, .bot-eyes, .bot-sprout, .guide-art, .bot-leg, .bot-look, .bot-waves, .bot-arm-left { animation: none !important; } }
+
+.bot-face { transform-origin: 60px 56px; transition: transform 0.35s ease; }
+.guide.peek .bot-face, .guide.walk .bot-face { transform: translateX(-11px) scaleX(0.86); }
+.guide.walk .bot-torso { transform: translateX(-3px); }
+.bot-torso { transition: transform 0.35s ease; }
+.guide.walk .bot-arm-left { animation: armswing 0.62s ease-in-out infinite alternate; transform-origin: 33px 96px; }
+.bot-ear { opacity: 0; transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.bot-ear-l { transform-origin: 30px 56px; transform: translateX(16px) scale(0.2); }
+.bot-ear-r { transform-origin: 90px 56px; transform: translateX(-16px) scale(0.2); }
+.guide.hear .bot-ear { opacity: 1; }
+.guide.hear .bot-ear-l { transform: translateX(0) rotate(-10deg) scale(calc(1 + var(--lvl, 0) * 0.3)); }
+.guide.hear .bot-ear-r { transform: translateX(0) rotate(10deg) scale(calc(1 + var(--lvl, 0) * 0.3)); }
+.bot-waves { opacity: 0; }
+.guide.hear .bot-waves { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+.bot-talk { opacity: 0; transform-origin: 60px 69px; transform: scaleY(0.3); transition: transform 0.06s linear; }
+.guide.talk .bot-smile { opacity: 0; }
+.guide.talk .bot-talk { opacity: 1; transform: scaleY(calc(0.35 + var(--lvl, 0) * 0.9)); }
+.guide.think .bot-look { animation: thinkLook 1.6s ease-in-out infinite; }
+.guide.think .bot-sprout { animation: sway 0.7s ease-in-out infinite; }
+.guide-you { margin: 0 0 6px; font-size: 12.5px; font-style: italic; color: var(--muted); }
+.guide-you:empty { display: none; }
+.guide-text { max-height: 38vh; overflow-y: auto; }
+.think-dots { display: inline-flex; gap: 5px; align-items: center; height: 1.5em; }
+.think-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: dotjump 1s ease-in-out infinite; }
+.think-dots i:nth-child(2) { animation-delay: 0.15s; }
+.think-dots i:nth-child(3) { animation-delay: 0.3s; }
+.guide-end { display: none; margin: 8px 0 0 auto; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--muted); font-size: 12px; }
+.guide-end:hover { color: var(--text); border-color: var(--accent-line); }
+.guide.chat .guide-end { display: block; }
+.guide.chat .guide-dots, .guide.chat .guide-actions, .guide.chat .guide-ask { display: none; }
+@keyframes armswing { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes thinkLook { 0%, 100% { transform: translate(-3px, -4px); } 50% { transform: translate(4px, -4px); } }
+@keyframes dotjump { 0%, 100% { transform: translateY(0); opacity: 0.5; } 40% { transform: translateY(-5px); opacity: 1; } }
