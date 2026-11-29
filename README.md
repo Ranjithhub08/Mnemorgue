@@ -16,6 +16,8 @@
 ![Sarvam](https://img.shields.io/badge/Voice-Sarvam%20AI-0EA5E9)
 ![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=black)
 
+**Live demo: https://mnemorgue.onrender.com/?demo=1**
+
 [Quick start](#-quick-start) · [Architecture](#-architecture) · [Workflow](#-how-one-question-flows) · [Tech stack](#-tech-stack) · [API keys](#-api-keys) · [Design notes](DESIGN.md)
 
 </div>
@@ -233,7 +235,7 @@ The repo includes a `render.yaml`, so Render can build it from GitHub.
 
 The public demo is rate limited per visitor (`RATE_LIMIT_PER_MIN` and `RATE_LIMIT_PER_DAY`, both off by default locally), so strangers cannot burn through the free API quotas.
 
-Notes for the free plan: the service sleeps when idle, so the first visit can take about a minute to wake. Its disk is wiped on restart, so memory resets. Open the live URL with `?demo=1` on the end to load three sample past chats, or attach a persistent disk to keep memory.
+Notes for the free plan: the service sleeps when idle, so the first visit can take about a minute to wake. Its disk is wiped on restart, so memory resets. Open the live URL (https://mnemorgue.onrender.com) with `?demo=1` on the end to load three sample past chats, or attach a persistent disk to keep memory.
 
 ---
 
