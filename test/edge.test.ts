@@ -152,3 +152,28 @@ test("memory facts count exchanges, name the first and last, and appear only whe
   const plain = buildRecall(store, { userId: "u", conversationId: "now", message: "Explain what a B-tree index is", now, tz: TZ });
   assert.doesNotMatch(plain.text, /Memory facts/);
 });
+
+test("asking about a past date never returns today's exchanges as if they were that date", () => {
+  const store = memoryStore();
+  store.addTurn(makeTurn({ id: "today", userId: "u", conversationId: "earlier", ts: "2026-11-29T09:00:00Z", question: "What did we talk about on November 21st?", answer: "Nothing is recorded for 21 November." }));
+  store.addTurn(makeTurn({ id: "other", userId: "u", conversationId: "earlier", ts: "2026-11-25T09:00:00Z", question: "Which Postgres hosting?", answer: "Supabase or Neon" }));
+  const now = new Date("2026-11-29T16:00:00Z");
+  const r = buildRecall(store, { userId: "u", conversationId: "new", message: "What did we talk about on November 21st?", now, tz: TZ });
+  assert.equal(r.recalled.length, 0);
+  assert.match(r.note, /no exchange is recorded on that date/);
+  store.addTurn(makeTurn({ id: "real", userId: "u", conversationId: "earlier", ts: "2026-11-21T09:00:00Z", question: "Cheapest CRM tools?", answer: "HubSpot free tier" }));
+  const found = buildRecall(store, { userId: "u", conversationId: "new", message: "What did we talk about on November 21st?", now, tz: TZ });
+  assert.deepEqual(found.recalled.map((x) => x.id), ["real"]);
+});
+
+test("earlier chats from today are recalled when the user asks about today, but not for ordinary questions mentioning today", () => {
+  const store = memoryStore();
+  store.addTurn(makeTurn({ id: "t1", userId: "u", conversationId: "morning", ts: "2026-11-29T04:00:00Z", question: "Shortlist CRM tools", answer: "HubSpot, Pipedrive" }));
+  const now = new Date("2026-11-29T16:00:00Z");
+  const asked = buildRecall(store, { userId: "u", conversationId: "new", message: "What did we talk about today?", now, tz: TZ });
+  assert.deepEqual(asked.recalled.map((x) => x.id), ["t1"]);
+  const plain = buildRecall(store, { userId: "u", conversationId: "new", message: "What is the weather in Hyderabad today?", now, tz: TZ });
+  assert.equal(plain.recalled.length, 0);
+  const mine = buildRecall(store, { userId: "u", conversationId: "morning", message: "What did we talk about today?", now, tz: TZ });
+  assert.equal(mine.recalled.length, 0);
+});

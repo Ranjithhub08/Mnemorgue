@@ -7,10 +7,17 @@ const MAX_FULL = 3;
 const ANSWER_CLIP = 1300;
 const LEDGER_SIZE = 12;
 const MEMORY_CUE =
-  /\b(did i|i asked|i told|we (discussed|talked|shortlisted|decided|looked|picked|chose|covered)|you (said|told|recommended|answered|suggested|gave|listed)|earlier|last time|previous(ly)?|remember|recall|back then|since (then|i asked|we|that)|still (true|correct|right|valid)|that (answer|recommendation|list)|came first|was first|my (\w+ ){1,3}question)\b/i;
+  /\b(did i|i asked|i told|we (discussed|talked|talk|chatted|chat|spoke|speak|shortlisted|decided|looked|picked|chose|covered)|you (said|told|recommended|answered|suggested|gave|listed)|earlier|last time|previous(ly)?|remember|recall|back then|since (then|i asked|we|that)|still (true|correct|right|valid)|that (answer|recommendation|list)|came first|was first|my (\w+ ){1,3}question)\b/i;
 
 export type Recalled = { id: string; ts: number; question: string; reason: "date" | "topic" };
 export type Recall = { text: string; recalled: Recalled[]; note: string; claims: Claim[]; urls: string[] };
+
+export function withoutDates(message: string, now: Date, tz: string): string {
+  const ref = { instant: now, timezone: offsetMinutes(now, tz) };
+  let out = message;
+  for (const result of chrono.parse(message, ref, { forwardDate: false })) out = out.replace(result.text, " ");
+  return out;
+}
 
 export function referencedDays(message: string, now: Date, tz: string): Set<string> {
   const days = new Set<string>();
@@ -96,9 +103,9 @@ export function buildRecall(
 ): Recall {
   const { userId, conversationId, message, now, tz } = args;
   const todayKey = dayKey(now, tz);
-  const pastDays = [...referencedDays(message, now, tz)].filter((d) => d < todayKey).sort();
-  const words = tokens(message);
   const cue = MEMORY_CUE.test(message);
+  const pastDays = [...referencedDays(message, now, tz)].filter((d) => d < todayKey || (cue && d === todayKey)).sort();
+  const words = tokens(withoutDates(message, now, tz));
 
   const candidates = new Map<string, { turn: Turn; score: number; reason: "date" | "topic" }>();
   const add = (turn: Turn, score: number, reason: "date" | "topic") => {
@@ -117,7 +124,9 @@ export function buildRecall(
   const match = ftsQuery(words);
   if (match) {
     const need = words.length <= 2 || cue ? 1 : 2;
+    const onDays = new Set(pastDays);
     store.search(userId, match, conversationId, 8).forEach((turn, i) => {
+      if (onDays.size && !onDays.has(dayKey(new Date(turn.ts), tz))) return;
       const pool = new Set(tokens(`${turn.question} ${turn.answer} ${turn.searches.join(" ")}`));
       const overlap = words.filter((w) => pool.has(w)).length;
       if (overlap >= need || candidates.has(turn.id)) add(turn, 8 - i + overlap, "topic");
@@ -140,7 +149,7 @@ export function buildRecall(
     .map((t) => `- ${fmtLong(t.ts, tz)} | asked: ${oneLine(t.question, 90)} | answered: ${oneLine(t.answer, 90)}`);
 
   let note = "";
-  if (cue) {
+  if (cue || pastDays.length) {
     if (store.countOther(userId, conversationId) === 0) note = "No earlier conversations are on record for this user.";
     else if (pastDays.length && !chosen.some((c) => c.reason === "date")) {
       note = `The user refers to ${pastDays.map(fmtDay).join(" or ")}, and no exchange is recorded on that date.`;
