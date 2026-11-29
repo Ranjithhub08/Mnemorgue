@@ -1,73 +1,91 @@
 # Mnemorgue: design
 
-> One page. What I built, why I built it this way, what I rejected, and where it still breaks.
+**Live:** https://mnemorgue.onrender.com/?demo=1 · **Code:** https://github.com/Ranjithhub08/Mnemorgue
 
-## The problem
+## The one idea
 
-The brief asks for a chat agent with **one tool (web search)** that can **answer fast, get things right, and remember what you asked and when**.
+The brief: a chat agent with **one tool (web search)** that answers fast, gets things right, and **remembers what you asked and when**.
 
-The hard part is not searching. It is questions like *"What did I ask you last Tuesday, and is your answer still correct?"* Those need three things: which day "last Tuesday" means, what was really said that day, and a fresh check against the web. A model alone guesses at all three.
+Most agents "remember" by stuffing old chat into the prompt and hoping the model finds the right part. That fails on exactly the questions a user cares about: *"What did I ask on 3 November? Is that answer still correct?"* A model will confidently guess the day, the content, and whether it changed.
 
-## The idea
+So I split the work:
 
-**Do the exact parts in code. Let the model do the language parts.**
+> **Code does everything that must be exact: dates, retrieval, counting, checking. The model only does what it is good at: planning searches and writing the answer from evidence.**
 
-| Job | Who does it | Why |
+## One question, end to end
+
+*"What did I ask you on 3 November? Is your answer still correct today?"*
+
+| Step | What happens | Done by |
 | --- | --- | --- |
-| Work out which day "last Tuesday" is | Code (`chrono-node`, user's timezone) | Dates must be exact |
-| Find what was said that day | Code (SQLite + FTS5) | Transcripts, not summaries, so nothing drifts |
-| Count, first, last ("how many times did I ask...") | Code | Models miscount |
-| Decide what to search and write the answer | Model (Groq `gpt-oss-120b`) | This is what models are good at |
-| Check the answer against sources | Code + small model | Trust but verify |
+| 1 | "3 November" becomes the calendar day `2026-11-03` in the user's own timezone | `chrono-node` (code) |
+| 2 | That day's real exchange is pulled from SQLite: the question, the full answer, the sources | SQL (code) |
+| 3 | The answer's checkable claims (e.g. "Obsidian Sync costs about $4 per user per month") are loaded as **hypotheses**, not facts | claim ledger (code) |
+| 4 | The model searches the web for each claim | `gpt-oss-120b` + `web_search` |
+| 5 | Each claim gets a verdict, `unchanged`, `changed` or `unverifiable`, with an evidence URL. If the URL was not actually retrieved, the verdict is downgraded to `unverifiable` | judge + code check |
+| 6 | Every link in the reply is compared with its retrieved snippet and flagged `weak support` or `not retrieved` | citation check (code) |
 
-## How a question flows
+Ask about a day with no record (*"What did I ask on 5 November?"*) and the prompt receives a **Recall note** saying nothing exists, and forbids reconstructing it. It answers "nothing recorded" instead of inventing something.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  Q[Question] --> T{Small talk<br/>or time?}
-  T -->|yes| R[Rules and clock<br/>no model call]
-  T -->|no| M[Recall by date<br/>and keywords]
-  M --> P[Prompt: date, zone,<br/>memory, file excerpts]
-  P --> L[Model]
-  L <-->|up to 2 rounds| S[web_search<br/>1 to 4 queries]
-  L --> A[Streamed answer]
-  A --> C[Check each link<br/>against its snippet]
-  C --> K[Log claims<br/>save to SQLite]
+  U[Browser<br/>vanilla JS, SSE] --> H[Hono server]
+  H --> A[Agent loop<br/>Vercel AI SDK]
+  A --> R[Recall in code<br/>chrono-node + FTS5]
+  R --> D[(SQLite<br/>turns, claims, traces)]
+  A --> M[Groq gpt-oss-120b<br/>fallback 20b]
+  M <-->|max 2 rounds| S[web_search<br/>Tavily, Exa fallback]
+  A --> C[Trust checks<br/>citations, injection]
+  A --> L[Claim ledger<br/>extract and re-check]
+  L --> D
+  H --> V[Voice<br/>Sarvam, Groq backup]
 ```
 
-1. **Time first.** Each request carries the browser's timezone, and the prompt states the exact date and time. "Hi", "thanks" and "what time is it?" are answered by rules with no model call, which is faster and never wrong about the date.
-2. **Recall is code, not a tool.** The brief allows one tool, so memory is a step before the model runs. A day with no record produces a "Recall note", and the prompt forbids inventing what was said.
-3. **One search tool, batched.** `web_search` takes 1 to 4 queries in parallel, with `since` and `topic`. Tavily is primary and Exa is the fallback. Results are cached for 10 minutes, deduplicated, and ranked official, other, community. If a dated query finds nothing, it retries without the date and says so.
-4. **Two models, two quotas.** `gpt-oss-120b` answers; `gpt-oss-20b` takes over if the first hits a limit before any text streams.
-5. **Claim ledger.** After each answer, a small model logs up to six checkable claims. On "is that still true?", each claim is re-searched and gets a verdict: `unchanged`, `changed` or `unverifiable`, with an evidence URL that was really retrieved.
-6. **Trust checks in code.** Each cited link is compared with the snippet it came from (numbers must match, words must overlap) and flagged `weak support` or `not retrieved`. Search results that read like instructions to the AI are replaced before the model sees them.
-7. **Trace.** Every request stores timings, recall matches, searches, citation counts and tokens, shown in a UI drawer.
-8. **Voice.** A thin layer on the same path: speech becomes text (Sarvam, which detects Indian languages, with Groq Whisper as backup), the normal chat runs, and the reply is spoken sentence by sentence while it streams, in the user's language. Memo, a small guide robot, uses its own voice.
+## Decisions and why
 
-## Decisions I rejected
-
-| Option | Why not |
-| --- | --- |
-| Vector database or Mem0 | Questions are date-exact and embeddings are fuzzy. It also adds a service and a key. FTS5 is enough. |
-| Memory as a second tool | Breaks the one-tool rule and costs an extra model round trip. |
-| Summaries instead of transcripts | Summaries drift, and "what did I ask on the 3rd" must be exact. |
-| Copying Scira | AGPL, 20+ tools, Postgres and auth. I took ideas (dedupe, date-filter fallback, step cap) and wrote my own. |
-| Agent framework or React build | One tool and one loop need neither, and a build step puts `npm install && npm run dev` at risk. |
-
-## Proof it works
-
-- **85 automated tests** run offline with no keys (`npm test`), covering date parsing, recall, citation checks, the injection filter and voice logic.
-- **Evals at a fixed clock** (`npm run eval`) check recall of the right day, honest "nothing recorded" answers, and search dates. `--fixtures` replays real model runs on saved search results, so it costs no search credits.
-- **Every request has a trace** (timings, searches, tokens), so slow or wrong answers can be diagnosed, not guessed at.
-
-## Known limits, and how I would fix each
-
-| Limit | Why it exists | Next step |
+| Decision | Reason | Rejected alternative |
 | --- | --- | --- |
-| No real login (random browser id) | Kept the build to one command | Per-user auth |
-| Keyword recall misses heavy rewording | FTS5 matches words, not meaning (date recall is unaffected) | Embedding rerank on top of FTS5 |
-| Citation check and injection filter are heuristics | Lexical rules catch only obvious cases | Entailment model, learned filter |
-| A small model can miss a claim | Cheap extractor on a free tier | Stronger extractor on important chats |
-| Free Groq tier is about 8K tokens a minute | Context is kept small on purpose | Paid tier or token budgeting |
-| Memory is a local SQLite file | Zero setup, but a host that wipes disk loses it | Persistent disk or hosted database |
-| Re-checks only run on request | Simple and cheap | Scheduled re-checks, live evals in CI |
+| **Memory is a code step, not a second tool** | The brief allows one tool. Code is also testable offline and cannot hallucinate a date. | Memory as a tool: breaks the rule and adds a model round trip |
+| **Store full transcripts, retrieve by date first, keywords second** | Questions are date-exact; "what did I ask on the 3rd" must be verbatim | Summaries (drift), vector DB or Mem0 (fuzzy for dates, extra service and key) |
+| **Counts, first and last computed in code** | Models miscount | Letting the model count |
+| **Verdicts need a retrieved URL** | An unsupported "still true" is worse than "unverifiable" | Trusting the model's verdict |
+| **Treat search results as untrusted data** | Snippets that read like instructions to an AI are replaced before the model sees them | Passing results through raw |
+| **One batched search tool, 1 to 4 parallel queries, cached 10 min, max 2 rounds** | Fast and cheap on a free tier | Many tools, unbounded loops |
+| **Two models with separate quotas** | When the 120b model hits a limit before streaming, the 20b model takes over seamlessly | Single model |
+| **Small talk answered by rules, no model call** | Instant, saves quota, never wrong about the time | Everything through the LLM |
+| **Plain JS UI, SQLite from Node, no build step** | `npm install && npm run dev` must just work | React and a bundler, an agent framework, Postgres |
+
+## Proof
+
+- **88 automated tests**, offline, no keys needed (`npm test`): date parsing across timezones (including the just-before-midnight IST case), recall, citations, injection filter, rate limiting, voice logic.
+- **Evals at a fixed clock** (`npm run eval`), plus `--fixtures` to replay real model runs on saved search results without spending search credits.
+- **Every request is traced**: timings, recall matches, searches, citation counts, tokens, shown in a drawer in the UI. A searched answer typically takes about 5 to 7 seconds in my runs, and streams from the first words.
+- **Bugs found by using it**, then fixed with a test each: today's chats not recalled; a question about 21 November returning today's chat as if it were that date.
+
+## What is not solved
+
+| Limit | Next step |
+| --- | --- |
+| Identity is a random browser id, not a login | Real auth |
+| Keyword recall misses heavy rewording (date recall is unaffected) | Embedding rerank on top of FTS5 |
+| Citation check and injection filter are heuristics | Entailment model, learned filter |
+| A small model can miss a claim, and publish dates only approximate "changed" | Stronger extractor on important chats |
+| The free Groq tier is about 8K tokens a minute, so context is kept small | Paid tier or token budgeting |
+| Memory is one SQLite file, wiped on free hosting restarts | Persistent disk or hosted database |
+| Re-checks run only on request | Scheduled re-checks, live evals in CI |
+
+## Memo, the guide robot
+
+Memo is a small robot in the corner of the app. On a first visit it walks in and explains what Mnemorgue does, so a new user (or a reviewer) is never left guessing. Tap it later and you can talk to it out loud.
+
+- **Separate brain, on purpose.** Memo has its own light endpoint (`POST /api/memo`) for small talk, jokes and "how does this app work?". The main agent keeps exactly one tool and one job. For anything needing web search, memory recall or attached files, Memo hands the user to the main chat instead of pretending.
+- **Its own voice.** Memo speaks in a child-like voice (Sarvam `nupur_en_kids`), different from the main assistant's voice, so you always know who is talking. Groq and the browser voice are backups, and replies are kept to one or two short sentences.
+- **Listening that stops.** Memo calibrates to room noise, waits for you to start speaking, and stops about 1.8 seconds after you finish. If it hears nothing for 9 seconds it ends the session politely.
+- **Your language.** It detects the language you spoke and answers in the same one.
+- **Optional.** A settings menu controls when Memo appears and whether it talks and listens, and it can be hidden with a swipe.
+
+## Beyond the brief
+
+Voice in and out (Sarvam detects Indian languages and answers in the same language; Groq and the browser voice are backups), file and folder attachments, and a claims ledger with export. All of it reuses the same chat path, so none of it adds a second tool.
